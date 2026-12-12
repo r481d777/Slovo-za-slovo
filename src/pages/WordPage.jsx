@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import Button from '../components/Button.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
+import { lastSeenText } from '../utils.js';
 
 const API_URL = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
 
@@ -61,7 +62,7 @@ export default function WordPage({ words, onDelete, onToggle }) {
         </div>
         <StatusBadge learned={word.learned} />
       </div>
-      <p className="muted">Тема: {word.topic}</p>
+      <p className="muted">Последний повтор: {lastSeenText(word.lastSeen)}</p>
 
       <div className="dictionary">
         <h2>Из словаря</h2>

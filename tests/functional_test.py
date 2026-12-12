@@ -102,11 +102,12 @@ def t_create(page):
     fresh(page, "/words/new")
     page.fill("input[name=term]", "breakthrough")
     page.fill("input[name=translation]", "прорыв")
-    page.select_option("select[name=topic]", "Работа")
     page.get_by_role("button", name="Сохранить").click()
     expect(page.locator("h1")).to_have_text("Мой словарь")
     expect(rows(page)).to_have_count(15)
-    expect(page.get_by_role("link", name="breakthrough")).to_be_visible()
+    # новое слово ещё не повторяли, поэтому оно первое в сортировке «Давно не повторял»
+    expect(rows(page).first).to_contain_text("breakthrough")
+    expect(rows(page).first).to_contain_text("ещё не повторяли")
 
 
 def t_persist(page):
@@ -179,18 +180,23 @@ def t_search(page):
     expect(page.get_by_role("link", name="neighbour")).to_be_visible()
 
 
-def t_filter(page):
+def t_sort(page):
     page.fill("input[type=search]", "")
-    page.locator(".toolbar select").select_option("Еда")
-    expect(rows(page)).to_have_count(3)
-    expect(page.get_by_text("Показано: 3 из 14")).to_be_visible()
+    sort = page.locator(".toolbar select")
+    expect(rows(page).nth(1)).to_contain_text("flour")       # 15 дней назад
+    expect(rows(page).nth(1)).to_contain_text("15 дней назад")
+    sort.select_option("new")
+    expect(rows(page).first).to_contain_text("neighbour")    # добавлено последним
+    sort.select_option("abc")
+    expect(rows(page).nth(1)).to_contain_text("colleague")   # borrow, colleague, ...
 
 
 def t_view(page):
     page.get_by_role("button", name="Карточки").click()
-    expect(page.locator(".card")).to_have_count(3)
+    expect(page.locator(".card")).to_have_count(14)
+    expect(page.locator(".card").first).to_contain_text("Повтор:")
     page.get_by_role("button", name="Список").click()
-    expect(rows(page)).to_have_count(3)
+    expect(rows(page)).to_have_count(14)
 
 
 def t_empty_search(page):
@@ -205,6 +211,77 @@ def t_empty_dictionary(page):
     expect(page.get_by_text("0%")).to_be_visible()
     go(page, "/words")
     expect(page.get_by_text("Ничего не найдено")).to_be_visible()
+    page.evaluate("localStorage.clear()")
+
+
+# ---------- задание дня
+def answer(page, text):
+    page.get_by_label("Ответ").fill(text)
+    page.get_by_role("button", name="Проверить").click()
+
+
+def t_task_home(page):
+    fresh(page)
+    chips = page.locator(".task-words li")
+    expect(chips).to_have_count(5)
+    expect(chips.first).to_have_text("брать взаймы")         # borrow ещё не повторяли
+    expect(page.get_by_text("Серия: 0 дней")).to_be_visible()
+
+
+def t_practice_wrong(page):
+    page.get_by_role("link", name="Начать задание").click()
+    expect(page.locator(".practice-word")).to_have_text("брать взаймы")
+    answer(page, "borow")
+    expect(page.locator(".feedback")).to_contain_text("Неверно")
+    expect(page.locator(".feedback")).to_contain_text("borrow")
+
+
+def t_practice_right(page):
+    page.get_by_role("button", name="Дальше").click()
+    expect(page.locator(".practice-word")).to_have_text("мука")
+    answer(page, " Flour ")                                   # регистр и пробелы не важны
+    expect(page.locator(".feedback")).to_contain_text("Верно!")
+
+
+def t_practice_finish(page):
+    page.get_by_role("button", name="Дальше").click()
+    for word in ("deadline", "luggage", "recipe"):
+        answer(page, word)
+        page.get_by_role("button", name="Завершить" if word == "recipe" else "Дальше").click()
+    expect(page.get_by_text("Верно: 4 из 5")).to_be_visible()
+    page.get_by_role("link", name="На главную").click()
+    expect(page.get_by_text("Серия: 1 день")).to_be_visible()
+    expect(page.get_by_text("Задание на сегодня выполнено")).to_be_visible()
+    # flour вспомнили — дата обновилась; borrow ошиблись — дата не изменилась
+    go(page, "/words")
+    expect(page.locator(".row").filter(has_text="flour")).to_contain_text("сегодня")
+    expect(rows(page).first).to_contain_text("borrow")
+    expect(rows(page).first).to_contain_text("ещё не повторяли")
+
+
+def t_streak(page):
+    for last, count, expected in (("1", 3, "Серия: 4 дня"), ("3", 3, "Серия: 1 день")):
+        fresh(page)
+        page.evaluate(f"""() => {{ const d = new Date(); d.setDate(d.getDate() - {last});
+          const s = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          localStorage.setItem('streak', JSON.stringify({{ count: {count}, lastDay: s }})); }}""")
+        go(page, "/practice")
+        page.reload()
+        for _ in range(5):
+            answer(page, "x")
+            page.locator(".feedback button").click()
+        go(page, "/")
+        expect(page.get_by_text(expected)).to_be_visible()
+
+
+def t_practice_empty(page):
+    fresh(page)
+    page.evaluate("""() => { const w = JSON.parse(localStorage.getItem('words')).map(x => ({ ...x, learned: true }));
+      localStorage.setItem('words', JSON.stringify(w)); }""")
+    page.reload()
+    expect(page.get_by_text("Все слова выучены")).to_be_visible()
+    go(page, "/practice")
+    expect(page.locator("h1")).to_have_text("Повторять нечего")
     page.evaluate("localStorage.clear()")
 
 
@@ -223,7 +300,7 @@ def t_overflow(page):
     bad = []
     for w in (360, 390, 768, 1024, 1280, 1440):
         page.set_viewport_size({"width": w, "height": 900})
-        for path in ("/", "/words", "/words/3", "/words/new", "/words/3/edit", "/nope"):
+        for path in ("/", "/words", "/words/3", "/words/new", "/words/3/edit", "/practice", "/nope"):
             go(page, path)
             page.wait_for_timeout(120)
             sw = page.evaluate("document.documentElement.scrollWidth")
@@ -240,8 +317,15 @@ def t_scenario(page):
     page.fill("input[name=term]", "journal")
     page.fill("input[name=translation]", "дневник")
     page.get_by_role("button", name="Сохранить").click()
+    go(page, "/")
+    expect(page.locator(".task-words li").first).to_have_text("дневник")  # новое слово — первым
+    page.get_by_role("link", name="Начать задание").click()
+    answer(page, "journal")
+    expect(page.locator(".feedback")).to_contain_text("Верно!")
+    go(page, "/words")
     page.fill("input[type=search]", "journal")
     page.get_by_role("link", name="journal").click()
+    expect(page.get_by_text("Последний повтор: сегодня")).to_be_visible()
     page.get_by_role("button", name="Отметить выученным").click()
     go(page, "/")
     expect(page.get_by_text("Выучено 6 из 15 слов")).to_be_visible()
@@ -256,11 +340,17 @@ GROUPS = [
               ("Отметка «Выучено» и возврат", t_toggle), ("Удаление со страницы слова и из списка", t_delete)]),
     ("API", [("Загрузка", t_api_loading), ("Успешный ответ: транскрипция и значение", t_api_success),
              ("Ошибка сети", t_api_error), ("Слова нет в словаре (404)", t_api_notfound)]),
-    ("Списки и пустые состояния", [("Поиск по слову и переводу", t_search), ("Фильтр по теме", t_filter),
+    ("Списки и пустые состояния", [("Поиск по слову и переводу", t_search), ("Сортировка: давно не повторял, новые, по алфавиту", t_sort),
                                    ("Переключение «Список / Карточки»", t_view), ("Ничего не найдено", t_empty_search),
                                    ("Пустой словарь", t_empty_dictionary)]),
-    ("Адаптивность", [("Телефон: меню внизу экрана", t_mobile), ("Нет горизонтальной прокрутки: 6 экранов × 6 ширин", t_overflow)]),
-    ("Сценарий", [("Добавить слово, найти, отметить выученным", t_scenario)]),
+    ("Задание дня", [("Задание на главной: 5 слов, которые дольше не повторяли", t_task_home),
+                     ("Неверный ответ — показан правильный", t_practice_wrong),
+                     ("Верный ответ без учёта регистра и пробелов", t_practice_right),
+                     ("Итог, серия дней, дата повтора обновлена только у верных", t_practice_finish),
+                     ("Серия продолжается после вчерашнего дня и сбрасывается после перерыва", t_streak),
+                     ("Все слова выучены — повторять нечего", t_practice_empty)]),
+    ("Адаптивность", [("Телефон: меню внизу экрана", t_mobile), ("Нет горизонтальной прокрутки: 7 экранов × 6 ширин", t_overflow)]),
+    ("Сценарий", [("Добавить слово, повторить в задании, отметить выученным", t_scenario)]),
 ]
 
 

@@ -205,6 +205,12 @@ select {
 }
 
 /* Главная */
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
 .home-top {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -254,41 +260,115 @@ select {
   transition: width 0.3s;
 }
 
-.section-title {
-  margin-top: 16px;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+/* Задание на сегодня */
+.task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 16px;
+  padding: 32px;
+  background: var(--surface);
+  border: var(--stroke);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 
-.tile {
+.task-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.streak {
+  padding: 4px 14px;
+  background: var(--orange-soft);
+  border: var(--stroke);
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* переводы слов из задания — «наклейки» */
+.task-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task-words li {
+  padding: 6px 14px;
+  background: var(--yellow);
+  border: var(--stroke);
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.task-btn {
+  margin-top: 8px;
+}
+
+/* Страница задания */
+.practice {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 16px;
-  border: var(--stroke);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--ink);
-}
-
-.tile-coral { background: var(--coral); }
-.tile-orange { background: var(--orange); }
-.tile-yellow { background: var(--yellow); }
-.tile-green { background: var(--green); }
-
-.tile-number {
-  font: 800 40px/1 var(--font-display);
-}
-
-.tile-label {
-  padding: 6px 10px;
+  padding: 40px 48px;
   background: var(--surface);
   border: var(--stroke);
-  border-radius: 8px;
-  font-weight: 700;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.progress-light {
+  border-color: var(--ink);
+}
+
+.practice-word {
+  font: 800 36px/1.2 var(--font-display);
+}
+
+.practice-score {
+  font: 800 28px var(--font-display);
+}
+
+.practice-form {
+  display: flex;
+  gap: 12px;
+}
+
+.practice-form input {
+  flex: 1;
+}
+
+.feedback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px;
+  border: var(--stroke);
+  border-radius: var(--radius);
+}
+
+.feedback-ok {
+  background: var(--green-soft);
+}
+
+.feedback-bad {
+  background: var(--danger-soft);
+}
+
+.feedback-title {
+  font: 800 22px var(--font-display);
 }
 
 /* Словарь */
@@ -366,7 +446,7 @@ select:focus {
 
 .row {
   display: grid;
-  grid-template-columns: 180px 1fr auto auto;
+  grid-template-columns: 180px 1fr auto auto auto;
   align-items: center;
   gap: 16px;
   padding: 14px 20px;
@@ -431,9 +511,10 @@ select:focus {
   align-items: center;
 }
 
-.topic {
+.seen {
   font-size: 14px;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 .card-term {
@@ -641,19 +722,26 @@ select:focus {
     box-shadow: var(--shadow);
   }
 
-  .tiles {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+  /* на телефоне задание дня — первым, его видно сразу */
+  .home .task {
+    order: -1;
   }
 
-  /* чтобы «Повседневное» помещалось на узком экране */
-  .tile {
-    padding: 12px;
+  .home {
+    gap: 20px;
   }
 
-  .tile-label {
-    padding: 4px 6px;
-    font-size: 13px;
+  .task,
+  .practice {
+    padding: 24px 20px;
+  }
+
+  .practice-word {
+    font-size: 28px;
+  }
+
+  .practice-form {
+    flex-direction: column;
   }
 
   .page-head {
@@ -672,6 +760,12 @@ select:focus {
     grid-column: 1;
     grid-row: 2;
     font-size: 14px;
+  }
+
+  .row .seen {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 13px;
   }
 
   .detail-term {

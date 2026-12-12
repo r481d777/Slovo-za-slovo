@@ -18,7 +18,7 @@ SELECT = M + P + K            # решить, навести, нажать
 SCROLL = M + P                # понять, что слова нет, и прокрутить
 
 
-def measure(page, variant, vp, topic=None, big=False):
+def measure(page, variant, vp, big=False):
     w, h = VIEWPORTS[vp]
     page.set_viewport_size({"width": w, "height": h})
     page.goto(BASE + "/")
@@ -33,8 +33,6 @@ def measure(page, variant, vp, topic=None, big=False):
     page.evaluate("document.fonts.ready")
     if variant == "a":
         page.get_by_role("button", name="Карточки").click()
-    if topic:
-        page.locator(".toolbar select").select_option(topic)
     page.wait_for_timeout(300)
     sel = ".card" if variant == "a" else ".row"
     d = page.evaluate("""(sel) => {
@@ -61,7 +59,7 @@ def measure(page, variant, vp, topic=None, big=False):
     path = sum(math.dist((a["tx"], a["ty"]), (b["tx"], b["ty"])) for a, b in zip(vis, vis[1:]))
     to_status = sum(math.dist((it["tx"], it["ty"]), (it["sx"], it["sy"])) for it in items) / len(items)
     return {
-        "variant": variant, "viewport": vp, "size": f"{w}x{h}", "topic": topic, "big": big,
+        "variant": variant, "viewport": vp, "size": f"{w}x{h}", "big": big,
         "items_total": len(items), "item_height": round(sum(i["height"] for i in items) / len(items), 1),
         "content_top": round(items[0]["top"]), "first_screen_items": first,
         "first_screen_share": round(first / len(items) * 100),
@@ -80,11 +78,11 @@ if __name__ == "__main__":
         b = p.chromium.launch()
         page = b.new_page(locale="ru-RU")
         page.route("**/api.dictionaryapi.dev/**", lambda r: r.fulfill(status=404, body="{}"))
-        for topic, big in ((None, False), ("Путешествия", False), (None, True)):
+        for big in (False, True):
             for vp in VIEWPORTS:
                 for variant in ("a", "b"):
-                    r = measure(page, variant, vp, topic, big)
+                    r = measure(page, variant, vp, big)
                     out.append(r)
-                    print({k: r[k] for k in ("big", "variant", "viewport", "topic", "items_total", "item_height", "content_top", "first_screen_items", "columns", "list_height", "screens_to_view_all", "klm_avg_s", "klm_max_s", "eye_path_px_per_word", "term_to_status_px")})
+                    print({k: r[k] for k in ("big", "variant", "viewport", "items_total", "item_height", "content_top", "first_screen_items", "columns", "list_height", "screens_to_view_all", "klm_avg_s", "klm_max_s", "eye_path_px_per_word", "term_to_status_px")})
         b.close()
     Path(__file__).with_name("measurements.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Button from './Button.jsx';
-import { TOPICS } from '../data.js';
 
 // Форма слова: общая для добавления и редактирования
 export default function WordForm({ title, initial, words, onSave }) {
@@ -34,7 +33,7 @@ export default function WordForm({ title, initial, words, onSave }) {
       return;
     }
 
-    onSave({ term, translation, topic: form.topic });
+    onSave({ term, translation });
     navigate('/words');
   }
 
@@ -49,14 +48,6 @@ export default function WordForm({ title, initial, words, onSave }) {
         <label>
           Перевод
           <input name="translation" value={form.translation} onChange={handleChange} placeholder="путешествие" />
-        </label>
-        <label>
-          Тема
-          <select name="topic" value={form.topic} onChange={handleChange}>
-            {TOPICS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
         </label>
 
         {error && <p className="form-error">{error}</p>}

@@ -1,21 +1,26 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import WordList from '../components/WordList.jsx';
-import { TOPICS } from '../data.js';
+import { byLastSeen } from '../utils.js';
 
 export default function WordsPage({ words, onDelete }) {
   const [search, setSearch] = useState('');
-  const [topic, setTopic] = useState('all');
+  const [sort, setSort] = useState('old');
   // По итогам исследования основной вид — список
   const [view, setView] = useState('list');
 
-  // Фильтрация: по теме и по тексту (ищем и в слове, и в переводе)
+  // Поиск: ищем и в слове, и в переводе
   const query = search.trim().toLowerCase();
-  const shown = words.filter((w) => {
-    const matchTopic = topic === 'all' || w.topic === topic;
-    const matchSearch =
-      w.term.toLowerCase().includes(query) || w.translation.toLowerCase().includes(query);
-    return matchTopic && matchSearch;
+  const found = words.filter(
+    (w) => w.term.toLowerCase().includes(query) || w.translation.toLowerCase().includes(query)
+  );
+
+  // Сортировка. sort меняет массив, поэтому сортируем копию [...found]
+  const shown = [...found].sort((a, b) => {
+    if (sort === 'abc') return a.term.localeCompare(b.term);
+    if (sort === 'new') return b.id - a.id;
+    // 'old' — сначала слова, которые дольше всего не повторяли
+    return byLastSeen(a, b);
   });
 
   return (
@@ -32,11 +37,10 @@ export default function WordsPage({ words, onDelete }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select value={topic} onChange={(e) => setTopic(e.target.value)}>
-          <option value="all">Все темы</option>
-          {TOPICS.map((t) => (
-            <option key={t} value={t}>{t}</option>
-          ))}
+        <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Сортировка">
+          <option value="old">Давно не повторял</option>
+          <option value="new">Недавно добавленные</option>
+          <option value="abc">По алфавиту</option>
         </select>
         <div className="switch" role="group" aria-label="Вид списка">
           <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>

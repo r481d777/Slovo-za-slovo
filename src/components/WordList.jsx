@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import StatusBadge from './StatusBadge.jsx';
+import { lastSeenText } from '../utils.js';
 
 // Два варианта отображения слова из исследования собраны в одном файле,
 // чтобы их было удобно сравнивать
@@ -9,7 +10,7 @@ function WordCard({ word, onDelete }) {
   return (
     <article className="card">
       <div className="card-top">
-        <span className="topic">{word.topic}</span>
+        <span className="seen">Повтор: {lastSeenText(word.lastSeen)}</span>
         <StatusBadge learned={word.learned} />
       </div>
       <Link to={`/words/${word.id}`} className="card-term">{word.term}</Link>
@@ -25,6 +26,7 @@ function WordRow({ word, onDelete }) {
     <li className="row">
       <Link to={`/words/${word.id}`} className="row-term">{word.term}</Link>
       <span className="row-translation">{word.translation}</span>
+      <span className="seen">{lastSeenText(word.lastSeen)}</span>
       <StatusBadge learned={word.learned} />
       <button className="icon-btn" onClick={() => onDelete(word.id)} aria-label={`Удалить ${word.term}`}>
         ✕
