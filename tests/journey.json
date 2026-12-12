@@ -1,0 +1,60 @@
+{
+ "word": "journey",
+ "phonetic": "/ˈd͡ʒɜːni/",
+ "phonetics": [
+  {
+   "text": "/ˈd͡ʒɜːni/",
+   "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/journey-uk.mp3"
+  },
+  {
+   "text": "/ˈd͡ʒɝni/",
+   "audio": "https://api.dictionaryapi.dev/media/pronunciations/en/journey-us.mp3"
+  }
+ ],
+ "meanings": [
+  {
+   "partOfSpeech": "noun",
+   "definitions": [
+    {
+     "definition": "A set amount of travelling, seen as a single unit; a discrete trip, a voyage.",
+     "synonyms": [],
+     "antonyms": []
+    },
+    {
+     "definition": "Any process or progression likened to a journey, especially one that involves difficulties or personal development.",
+     "example": "my journey of dealing with grief",
+     "synonyms": [],
+     "antonyms": []
+    },
+    {
+     "definition": "A day.",
+     "synonyms": [],
+     "antonyms": []
+    }
+   ],
+   "synonyms": [],
+   "antonyms": []
+  },
+  {
+   "partOfSpeech": "verb",
+   "definitions": [
+    {
+     "definition": "To travel, to make a trip or voyage.",
+     "synonyms": [],
+     "antonyms": []
+    }
+   ],
+   "synonyms": [
+    "wayfare"
+   ],
+   "antonyms": []
+  }
+ ],
+ "license": {
+  "name": "CC BY-SA 3.0",
+  "url": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ "sourceUrls": [
+  "https://en.wiktionary.org/wiki/journey"
+ ]
+}
